@@ -1,0 +1,309 @@
+<div id="ds-app">
+
+  <div id="ds-menu">
+    <button class="ds-mbtn active" data-tab="account">
+      <span class="ds-micon">👤</span><span class="ds-mname">Аккаунт</span>
+    </button>
+    <button class="ds-mbtn" data-tab="history">
+      <span class="ds-micon">📖</span><span class="ds-mname">История</span>
+    </button>
+    <button class="ds-mbtn" data-tab="rules">
+      <span class="ds-micon">📜</span><span class="ds-mname">Правила</span>
+    </button>
+  </div>
+
+  <div id="ds-content">
+
+    <!-- ===== АККАУНТ ===== -->
+    <div id="tab-account">
+      <div id="acc-forms">
+        <h3>Вход</h3>
+        <input id="acc-nick" placeholder="Ник" maxlength="16">
+        <input id="acc-pass" type="password" placeholder="Пароль">
+        <button id="acc-login">Войти</button>
+        <h3>Регистрация</h3>
+        <input id="acc-reg-nick" placeholder="Придумай ник" maxlength="16">
+        <input id="acc-reg-pass" type="password" placeholder="Придумай пароль">
+        <button id="acc-reg">Создать аккаунт</button>
+        <p id="acc-msg" class="acc-msg"></p>
+      </div>
+      <div id="acc-profile" style="display:none">
+        <div class="acc-card">
+          <p class="acc-nick">👤 <span id="acc-show-nick"></span></p>
+          <p class="acc-stat">☠ Смертей: <span id="acc-deaths">…</span></p>
+          <p class="acc-stat">⚡ Событий: <span id="acc-events">…</span></p>
+          <p class="acc-since">Аккаунт создан: <span id="acc-since">…</span></p>
+          <button id="acc-logout">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ИСТОРИЯ ===== -->
+    <div id="tab-history" style="display:none">
+      <h3>⚡ Активность</h3>
+      <div id="hist-events"><p class="hist-empty">Пока пусто...</p></div>
+      <h3>☠ Мои смерти</h3>
+      <div id="hist-deaths"><p class="hist-empty">Загружаю...</p></div>
+      <h3>🌐 Активные лобби</h3>
+      <div id="hist-lobbies"><p class="hist-empty">Нет активных лобби</p></div>
+    </div>
+
+    <!-- ===== ПРАВИЛА ===== -->
+    <div id="tab-rules" style="display:none">
+      <p>Впиши сюда текст правил игры.</p>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDPlmiVBPVktPQDt8PPSoAio8ELRona2sc",
+  authDomain: "dino-lobbies.firebaseapp.com",
+  databaseURL: "https://dino-lobbies-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "dino-lobbies",
+  storageBucket: "dino-lobbies.firebasestorage.app",
+  messagingSenderId: "922818171989",
+  appId: "1:922818171989:web:9bd6b64aabc61e8c6e30dc"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ===== СЕССИЯ =====
+let canLS = false;
+try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); canLS = true; } catch(e) {}
+let memNick = "";
+function currentNick() {
+  if (canLS) { try { return localStorage.getItem("ds_nick") || ""; } catch(e) {} }
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)ds_nick=([^;]*)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch(e) {}
+  return memNick;
+}
+function saveSession(nick) {
+  memNick = nick;
+  if (canLS) { try { localStorage.setItem("ds_nick", nick); } catch(e) {} }
+  try { document.cookie = "ds_nick=" + encodeURIComponent(nick) + ";max-age=31536000;path=/"; } catch(e) {}
+  window.dispatchEvent(new Event("ds-session"));
+}
+function clearSession() {
+  memNick = "";
+  if (canLS) { try { localStorage.removeItem("ds_nick"); } catch(e) {} }
+  try { document.cookie = "ds_nick=;max-age=0;path=/"; } catch(e) {}
+  window.dispatchEvent(new Event("ds-session"));
+}
+
+function fbKey(nick) {
+  let key = nick;
+  for (const c of [".", "#", "$", "/", "[", "]", " "]) key = key.split(c).join("_");
+  return key;
+}
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const msg = (t, ok) => {
+  const el = document.getElementById("acc-msg");
+  el.textContent = t;
+  el.style.color = ok ? "#9fd08a" : "#e07a6a";
+};
+async function shaHex(text) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+// ===== ВХОД (схема игры: SHA-256 от пароль+соль) =====
+document.getElementById("acc-login").onclick = async () => {
+  const nick = document.getElementById("acc-nick").value.trim();
+  const pass = document.getElementById("acc-pass").value;
+  if (!nick || !pass) { msg("Заполни ник и пароль"); return; }
+  const snap = await db.ref("accounts/" + fbKey(nick)).get();
+  if (!snap.exists()) { msg("Такого аккаунта нет. Зарегистрируйся!"); return; }
+  const rec = snap.val();
+  const stored = rec.hash != null ? String(rec.hash).toLowerCase() : null;
+  const salt = rec.salt != null ? String(rec.salt) : "";
+  let ok = false;
+  if (stored == null) {
+    msg("В аккаунте нет поля hash — напиши мне, я поправлю скрипт");
+  } else if (salt) {
+    ok = (await shaHex(pass + salt)) === stored;
+  } else {
+    ok = [pass, pass.toLowerCase(), await shaHex(pass)].includes(stored);
+  }
+  if (!ok) { msg("Неверный пароль"); return; }
+  saveSession(nick);
+  showProfile(nick);
+  msg("Вход выполнен! 👋", true);
+};
+
+// ===== РЕГИСТРАЦИЯ =====
+document.getElementById("acc-reg").onclick = async () => {
+  const nick = document.getElementById("acc-reg-nick").value.trim();
+  const pass = document.getElementById("acc-reg-pass").value;
+  if (!nick || !pass) { msg("Заполни ник и пароль"); return; }
+  if (pass.length < 4) { msg("Пароль от 4 символов"); return; }
+  const ref = db.ref("accounts/" + fbKey(nick));
+  const snap = await ref.get();
+  if (snap.exists()) { msg("Такой ник уже занят"); return; }
+  const salt = Math.random().toString(36).slice(2, 10);
+  const hash = await shaHex(pass + salt);
+  await ref.set({ nick: nick, salt: salt, hash: hash, created: new Date().toISOString() });
+  saveSession(nick);
+  showProfile(nick);
+  msg("Аккаунт создан! 🎉", true);
+};
+
+// ===== ПРОФИЛЬ =====
+function showProfile(nick) {
+  document.getElementById("acc-forms").style.display = "none";
+  document.getElementById("acc-profile").style.display = "";
+  document.getElementById("acc-show-nick").textContent = nick;
+  db.ref("deaths").get().then(s => {
+    let n = 0;
+    if (s.exists()) n = Object.values(s.val()).filter(d => d && d.nick === nick).length;
+    document.getElementById("acc-deaths").textContent = n;
+  });
+  db.ref("events").get().then(s => {
+    let n = 0;
+    if (s.exists()) n = Object.values(s.val()).filter(e => e && e.nick === nick).length;
+    document.getElementById("acc-events").textContent = n;
+  });
+  db.ref("accounts/" + fbKey(nick) + "/created").get().then(s => {
+    document.getElementById("acc-since").textContent =
+      s.exists() ? new Date(s.val()).toLocaleDateString("ru-RU") : "—";
+  });
+}
+document.getElementById("acc-logout").onclick = () => {
+  clearSession();
+  showForms();
+  msg("Вышел из аккаунта", true);
+};
+function showForms() {
+  document.getElementById("acc-forms").style.display = "";
+  document.getElementById("acc-profile").style.display = "none";
+}
+
+// ===== ИСТОРИЯ =====
+const EVENTS_PATH = "events", DEATHS_PATH = "deaths", LOBBIES_PATH = "lobbies";
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return esc(iso);
+  return d.toLocaleDateString("ru-RU") + " " +
+    d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ⚡ Лента событий
+db.ref(EVENTS_PATH).limitToLast(30).on("value", snap => {
+  const box = document.getElementById("hist-events");
+  if (!snap.exists()) { box.innerHTML = "<p class='hist-empty'>Пока пусто...</p>"; return; }
+  const items = Object.values(snap.val());
+  items.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+  box.innerHTML = items.map(e => {
+    const icon = e.type === "lobby_create" ? "🟢" : e.type === "lobby_close" ? "🔴" : "•";
+    return "<div class='hist-item'>" + icon + " " + esc(e.text || e.cause || e.type) +
+      " <span class='hist-time'>" + esc(e.nick ? "— " + e.nick : "") +
+      " " + fmtTime(e.time) + "</span></div>";
+  }).join("");
+}, () => {
+  document.getElementById("hist-events").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + EVENTS_PATH + "»</p>";
+});
+
+// ☠ Свои смерти: снимок держим в памяти, перерисовка при входе/выходе
+let latestDeaths = null;
+function renderMyDeaths() {
+  const box = document.getElementById("hist-deaths");
+  const nick = currentNick();
+  if (!nick) { box.innerHTML = "<p class='hist-empty'>Войди в аккаунт, чтобы видеть свои смерти 🔒</p>"; return; }
+  if (!latestDeaths) { box.innerHTML = "<p class='hist-empty'>Ты ещё не погибал 🦖</p>"; return; }
+  const items = Object.values(latestDeaths).filter(d => d && d.nick === nick);
+  if (!items.length) { box.innerHTML = "<p class='hist-empty'>Ты ещё не погибал 🦖</p>"; return; }
+  items.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+  box.innerHTML = items.map(d =>
+    "<div class='hist-item'>☠ Ты погиб: " + esc(d.cause || "причина неизвестна") +
+    " <span class='hist-time'>" + fmtTime(d.time) + "</span></div>"
+  ).join("");
+}
+db.ref(DEATHS_PATH).limitToLast(50).on("value", snap => {
+  latestDeaths = snap.exists() ? snap.val() : null;
+  renderMyDeaths();
+}, () => {
+  document.getElementById("hist-deaths").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + DEATHS_PATH + "»</p>";
+});
+window.addEventListener("ds-session", renderMyDeaths);
+
+// 🌐 Активные лобби
+db.ref(LOBBIES_PATH).on("value", snap => {
+  const box = document.getElementById("hist-lobbies");
+  if (!snap.exists()) { box.innerHTML = "<p class='hist-empty'>Нет активных лобби</p>"; return; }
+  const val = snap.val();
+  const rows = [];
+  for (const key in val) {
+    const l = val[key];
+    if (!l || !l.last_seen) continue;
+    if (Date.now() - Number(l.last_seen) > 5 * 60 * 1000) continue;
+    rows.push("<div class='hist-item'>🌐 <b>" + esc(l.name || "Лобби") + "</b>" +
+      " <span class='hist-time'>код " + esc(l.code || key) + "</span>" +
+      (l.host ? " — хост: " + esc(l.host) : "") +
+      ", игроков: " + esc(l.players != null ? l.players : "?") +
+      " / " + esc(l.max != null ? l.max : "?") + "</div>");
+  }
+  box.innerHTML = rows.length ? rows.join("") : "<p class='hist-empty'>Нет активных лобби</p>";
+}, () => {
+  document.getElementById("hist-lobbies").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + LOBBIES_PATH + "»</p>";
+});
+
+// ===== МЕНЮ =====
+function showTab(name) {
+  ["account", "history", "rules"].forEach(t => {
+    document.getElementById("tab-" + t).style.display = (t === name) ? "" : "none";
+  });
+  document.querySelectorAll(".ds-mbtn").forEach(b =>
+    b.classList.toggle("active", b.dataset.tab === name));
+  if (name === "history") renderMyDeaths();
+}
+document.querySelectorAll(".ds-mbtn").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+showTab("account");
+
+// ===== ЗАПУСК =====
+if (currentNick()) showProfile(currentNick()); else showForms();
+console.log("DS: хранилище:", canLS ? "localStorage работает" : "localStorage ЗАПРЕЩЁН", "| ник:", currentNick() || "нет");
+</script>
+
+<style>
+#ds-app { display:flex; gap:16px; align-items:flex-start;
+  background:#0d0d0d; color:#f2e9d8; font-family:Arial,sans-serif;
+  max-width:760px; margin:0 auto; padding:20px 16px 40px; border-radius:8px; }
+#ds-menu { flex:0 0 170px; display:flex; flex-direction:column; gap:10px;
+  position:sticky; top:16px; }
+.ds-mbtn { display:flex; align-items:center; gap:10px;
+  background:#1a1a1a; color:#f2e9d8; border:1px solid #2a2a2a;
+  border-radius:10px; padding:12px 14px; cursor:pointer;
+  font-weight:bold; font-size:15px; text-align:left; }
+.ds-mbtn:hover { background:#242424; border-color:#3a3a3a; }
+.ds-mbtn.active { background:#e8944a; color:#0d0d0d; border-color:#e8944a; }
+.ds-micon { font-size:20px; }
+#ds-content { flex:1; min-width:0; }
+#ds-app h3 { color:#c8d6a0; margin:14px 0 6px; }
+#ds-app input { display:block; width:100%; box-sizing:border-box; background:#1a1a1a;
+  color:#f2e9d8; border:1px solid #2a2a2a; border-radius:8px; padding:10px 12px; margin:6px 0; }
+#acc-login, #acc-reg, #acc-logout { background:#e8944a; color:#0d0d0d; font-weight:bold;
+  border:none; border-radius:8px; padding:10px 18px; margin:6px 0; cursor:pointer; }
+#acc-login:hover, #acc-reg:hover, #acc-logout:hover { background:#f5a95e; }
+.acc-card { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:14px; }
+.acc-nick { font-size:22px; font-weight:bold; margin:0 0 10px; }
+.acc-stat { margin:4px 0; }
+.acc-since { color:#8a8a8a; font-size:12px; }
+.acc-msg { min-height:18px; color:#a8b8a0; }
+.hist-item { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:8px 12px; margin:6px 0; }
+.hist-time { color:#8a8a8a; font-size:12px; }
+.hist-empty { color:#8a8a8a; font-style:italic; }
+/* на узких экранах меню встаёт сверху */
+@media (max-width:560px) {
+  #ds-app { flex-direction:column; }
+  #ds-menu { flex:none; width:100%; flex-direction:row; position:static; }
+  .ds-mbtn { flex:1; justify-content:center; }
+}
+</style>
