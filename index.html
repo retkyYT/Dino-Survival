@@ -10,6 +10,9 @@
     <button class="ds-mbtn" data-tab="rules">
       <span class="ds-micon">📜</span><span class="ds-mname">Правила</span>
     </button>
+    <button class="ds-mbtn" data-tab="controls">
+      <span class="ds-micon">🎮</span><span class="ds-mname">Управление</span>
+    </button>
   </div>
 
   <div id="ds-content">
@@ -51,6 +54,26 @@
     <!-- ===== ПРАВИЛА ===== -->
     <div id="tab-rules" style="display:none">
       <p>Впиши сюда текст правил игры.</p>
+    </div>
+
+    <!-- ===== УПРАВЛЕНИЕ ===== -->
+    <div id="tab-controls" style="display:none">
+      <h3>🎮 Управление</h3>
+      <table class="ds-table">
+        <tr><th>Действие</th><th>Клавиша</th></tr>
+        <tr><td>Движение</td><td class="ds-key">W A S D</td></tr>
+        <tr><td>Бег</td><td class="ds-key">Shift</td></tr>
+        <tr><td>Красться</td><td class="ds-key">Ctrl</td></tr>
+        <tr><td>Атака (обычная / тяжёлая)</td><td class="ds-key">ЛКМ / ПКМ</td></tr>
+        <tr><td>Рёв</td><td class="ds-key">F</td></tr>
+        <tr><td>Нюхать следы</td><td class="ds-key">Q</td></tr>
+        <tr><td>Есть / пить</td><td class="ds-key">E</td></tr>
+        <tr><td>Лечь</td><td class="ds-key">H</td></tr>
+        <tr><td>Ночное зрение</td><td class="ds-key">V</td></tr>
+        <tr><td>Звуки</td><td class="ds-key">1–4</td></tr>
+        <tr><td>Освободить мышь</td><td class="ds-key">Esc</td></tr>
+      </table>
+      <p class="ds-note">В меню чата управление temporarily не работает — сначала закрой чат.</p>
     </div>
 
   </div>
@@ -257,7 +280,7 @@ db.ref(LOBBIES_PATH).on("value", snap => {
 
 // ===== МЕНЮ =====
 function showTab(name) {
-  ["account", "history", "rules"].forEach(t => {
+  ["account", "history", "rules", "controls"].forEach(t => {
     document.getElementById("tab-" + t).style.display = (t === name) ? "" : "none";
   });
   document.querySelectorAll(".ds-mbtn").forEach(b =>
@@ -300,6 +323,13 @@ console.log("DS: хранилище:", canLS ? "localStorage работает" :
 .hist-item { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:8px 12px; margin:6px 0; }
 .hist-time { color:#8a8a8a; font-size:12px; }
 .hist-empty { color:#8a8a8a; font-style:italic; }
+/* таблица управления */
+.ds-table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 15px; }
+.ds-table th { background:#e8944a; color:#0d0d0d; text-align:left; padding:8px 14px; }
+.ds-table td { padding:7px 14px; background:#1a1a1a; border-bottom:1px solid #2a2a2a; }
+.ds-table tr:nth-child(even) td { background:#242424; }
+.ds-table .ds-key { color:#c8d6a0; font-weight:bold; white-space:nowrap; }
+.ds-note { color:#8a8a8a; font-size:13px; }
 /* на узких экранах меню встаёт сверху */
 @media (max-width:560px) {
   #ds-app { flex-direction:column; }
