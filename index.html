@@ -1,3 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dino Survival</title>
+<style>
+body { background:#000; margin:0; padding:0; }
+#ds-header { max-width:760px; margin:0 auto; padding:24px 16px 0;
+  font-family:Arial,sans-serif; color:#f2e9d8; text-align:center; }
+#ds-header h1 { margin:0; font-size:26px; color:#e8944a; }
+#ds-header p { margin:6px 0 0; color:#8a8a8a; font-size:14px; }
+#ds-footer { max-width:760px; margin:0 auto; padding:0 16px 30px;
+  font-family:Arial,sans-serif; color:#8a8a8a; font-size:13px; text-align:center; }
+#ds-footer a { color:#e8944a; text-decoration:none; }
+#ds-footer a:hover { text-decoration:underline; }
+
+#ds-app { display:flex; gap:16px; align-items:flex-start;
+  background:#0d0d0d; color:#f2e9d8; font-family:Arial,sans-serif;
+  max-width:760px; margin:0 auto; padding:20px 16px 40px; border-radius:8px; }
+#ds-menu { flex:0 0 170px; display:flex; flex-direction:column; gap:10px;
+  position:sticky; top:16px; }
+.ds-mbtn { display:flex; align-items:center; gap:10px;
+  background:#1a1a1a; color:#f2e9d8; border:1px solid #2a2a2a;
+  border-radius:10px; padding:12px 14px; cursor:pointer;
+  font-weight:bold; font-size:15px; text-align:left; }
+.ds-mbtn:hover { background:#242424; border-color:#3a3a3a; }
+.ds-mbtn.active { background:#e8944a; color:#0d0d0d; border-color:#e8944a; }
+.ds-micon { font-size:20px; }
+#ds-content { flex:1; min-width:0; }
+#ds-app h3 { color:#c8d6a0; margin:14px 0 6px; }
+#ds-app input { display:block; width:100%; box-sizing:border-box; background:#1a1a1a;
+  color:#f2e9d8; border:1px solid #2a2a2a; border-radius:8px; padding:10px 12px; margin:6px 0; }
+#acc-login, #acc-reg, #acc-logout { background:#e8944a; color:#0d0d0d; font-weight:bold;
+  border:none; border-radius:8px; padding:10px 18px; margin:6px 0; cursor:pointer; }
+#acc-login:hover, #acc-reg:hover, #acc-logout:hover { background:#f5a95e; }
+.acc-card { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:14px; }
+.acc-nick { font-size:22px; font-weight:bold; margin:0 0 10px; }
+.acc-stat { margin:4px 0; }
+.acc-since { color:#8a8a8a; font-size:12px; }
+.acc-msg { min-height:18px; color:#a8b8a0; }
+.hist-item { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:8px 12px; margin:6px 0; }
+.hist-time { color:#8a8a8a; font-size:12px; }
+.hist-empty { color:#8a8a8a; font-style:italic; }
+.ds-table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 15px; }
+.ds-table th { background:#e8944a; color:#0d0d0d; text-align:left; padding:8px 14px; }
+.ds-table td { padding:7px 14px; background:#1a1a1a; border-bottom:1px solid #2a2a2a; }
+.ds-table tr:nth-child(even) td { background:#242424; }
+.ds-table .ds-key { color:#c8d6a0; font-weight:bold; white-space:nowrap; }
+.ds-note { color:#8a8a8a; font-size:13px; }
+#ds-offline { display:none; background:#4a2320; border:1px solid #7a3a34; color:#e0a8a2;
+  border-radius:8px; padding:12px 14px; margin:6px 0; }
+@media (max-width:560px) {
+  #ds-app { flex-direction:column; }
+  #ds-menu { flex:none; width:100%; flex-direction:row; position:static; }
+  .ds-mbtn { flex:1; justify-content:center; }
+}
+</style>
+</head>
+<body>
+
+<div id="ds-header">
+  <h1>🦖 Dino Survival</h1>
+  <p>Выживи, вырастись и захвати остров — официальный сайт игры</p>
+</div>
+
 <div id="ds-app">
 
   <div id="ds-menu">
@@ -16,6 +82,8 @@
   </div>
 
   <div id="ds-content">
+
+    <div id="ds-offline">Нет соединения с базой — проверь интернет и обнови страницу.</div>
 
     <!-- ===== АККАУНТ ===== -->
     <div id="tab-account">
@@ -53,7 +121,12 @@
 
     <!-- ===== ПРАВИЛА ===== -->
     <div id="tab-rules" style="display:none">
-      <p>Впиши сюда текст правил игры.</p>
+      <h3>📜 Правила</h3>
+      <div class="hist-item">1. Уважай других игроков: без оскорблений и токсичности.</div>
+      <div class="hist-item">2. Читы, эксплойты и абуз багов запрещены — за это бан.</div>
+      <div class="hist-item">3. Один игрок — один аккаунт. Мультиаккаунты запрещены.</div>
+      <div class="hist-item">4. Не используй чужие аккаунты и не передавай свой пароль никому — даже друзьям и администраторам.</div>
+      <div class="hist-item">5. Нарушение правил — предупреждение, затем бан.</div>
     </div>
 
     <!-- ===== УПРАВЛЕНИЕ ===== -->
@@ -80,6 +153,10 @@
 
 </div>
 
+<div id="ds-footer">
+  🦖 Dino Survival · игра на Godot 4 · <a href="https://github.com/retkyYT/Dino-Survival" target="_blank">GitHub</a>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
@@ -94,6 +171,13 @@ const firebaseConfig = {
 };
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+
+// показываем сообщение, если Firebase недоступен
+function dbFail(path) {
+  const box = document.getElementById("ds-offline");
+  box.style.display = "";
+  console.error("DS: Firebase недоступен:", path);
+}
 
 // ===== СЕССИЯ =====
 let canLS = false;
@@ -142,7 +226,10 @@ document.getElementById("acc-login").onclick = async () => {
   const nick = document.getElementById("acc-nick").value.trim();
   const pass = document.getElementById("acc-pass").value;
   if (!nick || !pass) { msg("Заполни ник и пароль"); return; }
-  const snap = await db.ref("accounts/" + fbKey(nick)).get();
+  let snap;
+  try {
+    snap = await db.ref("accounts/" + fbKey(nick)).get();
+  } catch(e) { dbFail("accounts"); return; }
   if (!snap.exists()) { msg("Такого аккаунта нет. Зарегистрируйся!"); return; }
   const rec = snap.val();
   const stored = rec.hash != null ? String(rec.hash).toLowerCase() : null;
@@ -168,7 +255,10 @@ document.getElementById("acc-reg").onclick = async () => {
   if (!nick || !pass) { msg("Заполни ник и пароль"); return; }
   if (pass.length < 4) { msg("Пароль от 4 символов"); return; }
   const ref = db.ref("accounts/" + fbKey(nick));
-  const snap = await ref.get();
+  let snap;
+  try {
+    snap = await ref.get();
+  } catch(e) { dbFail("accounts"); return; }
   if (snap.exists()) { msg("Такой ник уже занят"); return; }
   const salt = Math.random().toString(36).slice(2, 10);
   const hash = await shaHex(pass + salt);
@@ -187,16 +277,16 @@ function showProfile(nick) {
     let n = 0;
     if (s.exists()) n = Object.values(s.val()).filter(d => d && d.nick === nick).length;
     document.getElementById("acc-deaths").textContent = n;
-  });
+  }).catch(() => dbFail("deaths"));
   db.ref("events").get().then(s => {
     let n = 0;
     if (s.exists()) n = Object.values(s.val()).filter(e => e && e.nick === nick).length;
     document.getElementById("acc-events").textContent = n;
-  });
+  }).catch(() => dbFail("events"));
   db.ref("accounts/" + fbKey(nick) + "/created").get().then(s => {
     document.getElementById("acc-since").textContent =
       s.exists() ? new Date(s.val()).toLocaleDateString("ru-RU") : "—";
-  });
+  }).catch(() => dbFail("accounts"));
 }
 document.getElementById("acc-logout").onclick = () => {
   clearSession();
@@ -220,6 +310,7 @@ function fmtTime(iso) {
 
 // ⚡ Лента событий
 db.ref(EVENTS_PATH).limitToLast(30).on("value", snap => {
+  document.getElementById("ds-offline").style.display = "none";
   const box = document.getElementById("hist-events");
   if (!snap.exists()) { box.innerHTML = "<p class='hist-empty'>Пока пусто...</p>"; return; }
   const items = Object.values(snap.val());
@@ -231,6 +322,7 @@ db.ref(EVENTS_PATH).limitToLast(30).on("value", snap => {
       " " + fmtTime(e.time) + "</span></div>";
   }).join("");
 }, () => {
+  dbFail(EVENTS_PATH);
   document.getElementById("hist-events").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + EVENTS_PATH + "»</p>";
 });
 
@@ -253,6 +345,7 @@ db.ref(DEATHS_PATH).limitToLast(50).on("value", snap => {
   latestDeaths = snap.exists() ? snap.val() : null;
   renderMyDeaths();
 }, () => {
+  dbFail(DEATHS_PATH);
   document.getElementById("hist-deaths").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + DEATHS_PATH + "»</p>";
 });
 window.addEventListener("ds-session", renderMyDeaths);
@@ -275,6 +368,7 @@ db.ref(LOBBIES_PATH).on("value", snap => {
   }
   box.innerHTML = rows.length ? rows.join("") : "<p class='hist-empty'>Нет активных лобби</p>";
 }, () => {
+  dbFail(LOBBIES_PATH);
   document.getElementById("hist-lobbies").innerHTML = "<p class='hist-empty'>Не могу прочитать «" + LOBBIES_PATH + "»</p>";
 });
 
@@ -295,45 +389,5 @@ if (currentNick()) showProfile(currentNick()); else showForms();
 console.log("DS: хранилище:", canLS ? "localStorage работает" : "localStorage ЗАПРЕЩЁН", "| ник:", currentNick() || "нет");
 </script>
 
-<style>
-#ds-app { display:flex; gap:16px; align-items:flex-start;
-  background:#0d0d0d; color:#f2e9d8; font-family:Arial,sans-serif;
-  max-width:760px; margin:0 auto; padding:20px 16px 40px; border-radius:8px; }
-#ds-menu { flex:0 0 170px; display:flex; flex-direction:column; gap:10px;
-  position:sticky; top:16px; }
-.ds-mbtn { display:flex; align-items:center; gap:10px;
-  background:#1a1a1a; color:#f2e9d8; border:1px solid #2a2a2a;
-  border-radius:10px; padding:12px 14px; cursor:pointer;
-  font-weight:bold; font-size:15px; text-align:left; }
-.ds-mbtn:hover { background:#242424; border-color:#3a3a3a; }
-.ds-mbtn.active { background:#e8944a; color:#0d0d0d; border-color:#e8944a; }
-.ds-micon { font-size:20px; }
-#ds-content { flex:1; min-width:0; }
-#ds-app h3 { color:#c8d6a0; margin:14px 0 6px; }
-#ds-app input { display:block; width:100%; box-sizing:border-box; background:#1a1a1a;
-  color:#f2e9d8; border:1px solid #2a2a2a; border-radius:8px; padding:10px 12px; margin:6px 0; }
-#acc-login, #acc-reg, #acc-logout { background:#e8944a; color:#0d0d0d; font-weight:bold;
-  border:none; border-radius:8px; padding:10px 18px; margin:6px 0; cursor:pointer; }
-#acc-login:hover, #acc-reg:hover, #acc-logout:hover { background:#f5a95e; }
-.acc-card { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:14px; }
-.acc-nick { font-size:22px; font-weight:bold; margin:0 0 10px; }
-.acc-stat { margin:4px 0; }
-.acc-since { color:#8a8a8a; font-size:12px; }
-.acc-msg { min-height:18px; color:#a8b8a0; }
-.hist-item { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:8px 12px; margin:6px 0; }
-.hist-time { color:#8a8a8a; font-size:12px; }
-.hist-empty { color:#8a8a8a; font-style:italic; }
-/* таблица управления */
-.ds-table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 15px; }
-.ds-table th { background:#e8944a; color:#0d0d0d; text-align:left; padding:8px 14px; }
-.ds-table td { padding:7px 14px; background:#1a1a1a; border-bottom:1px solid #2a2a2a; }
-.ds-table tr:nth-child(even) td { background:#242424; }
-.ds-table .ds-key { color:#c8d6a0; font-weight:bold; white-space:nowrap; }
-.ds-note { color:#8a8a8a; font-size:13px; }
-/* на узких экранах меню встаёт сверху */
-@media (max-width:560px) {
-  #ds-app { flex-direction:column; }
-  #ds-menu { flex:none; width:100%; flex-direction:row; position:static; }
-  .ds-mbtn { flex:1; justify-content:center; }
-}
-</style>
+</body>
+</html>
