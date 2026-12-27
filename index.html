@@ -6,12 +6,6 @@
 <title>Dino Survival</title>
 <style>
 body { background:#000; margin:0; padding:0; }
-#ds-header { max-width:760px; margin:0 auto; padding:24px 16px 0;
-  font-family:Arial,sans-serif; color:#f2e9d8; text-align:center; }
-#ds-header h1 { margin:0; font-size:26px; color:#e8944a; }
-#ds-header p { margin:6px 0 0; color:#8a8a8a; font-size:14px; }
-#ds-footer { max-width:760px; margin:0 auto; padding:0 16px 30px;
-  font-family:Arial,sans-serif; color:#8a8a8a; font-size:13px; text-align:center; }
 
 #ds-app { display:flex; gap:16px; align-items:flex-start;
   background:#0d0d0d; color:#f2e9d8; font-family:Arial,sans-serif;
@@ -55,11 +49,6 @@ body { background:#000; margin:0; padding:0; }
 </style>
 </head>
 <body>
-
-<div id="ds-header">
-  <h1>🦖 Dino Survival</h1>
-  <p>Выживи, вырастись и захвати остров — официальный сайт игры</p>
-</div>
 
 <div id="ds-app">
 
@@ -144,10 +133,6 @@ body { background:#000; margin:0; padding:0; }
 
 </div>
 
-<div id="ds-footer">
-  🦖 Dino Survival · игра на Godot 4
-</div>
-
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
@@ -175,7 +160,10 @@ let canLS = false;
 try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); canLS = true; } catch(e) {}
 let memNick = "";
 function currentNick() {
-  if (canLS) { try { return localStorage.getItem("ds_nick") || ""; } catch(e) {} }
+  if (canLS) {
+    try { const v = localStorage.getItem("ds_nick"); if (v) return v; } catch(e) {}
+    try { const v = sessionStorage.getItem("ds_nick"); if (v) return v; } catch(e) {}
+  }
   try {
     const m = document.cookie.match(/(?:^|;\s*)ds_nick=([^;]*)/);
     if (m) return decodeURIComponent(m[1]);
@@ -184,13 +172,23 @@ function currentNick() {
 }
 function saveSession(nick) {
   memNick = nick;
-  if (canLS) { try { localStorage.setItem("ds_nick", nick); } catch(e) {} }
-  try { document.cookie = "ds_nick=" + encodeURIComponent(nick) + ";max-age=31536000;path=/"; } catch(e) {}
+  if (canLS) {
+    try { localStorage.setItem("ds_nick", nick); } catch(e) {}
+    try { sessionStorage.setItem("ds_nick", nick); } catch(e) {}
+  }
+  try {
+    document.cookie = "ds_nick=" + encodeURIComponent(nick) + ";max-age=31536000;path=/;SameSite=None;Secure";
+    document.cookie = "ds_nick=" + encodeURIComponent(nick) + ";max-age=31536000;path=/";
+  } catch(e) {}
   window.dispatchEvent(new Event("ds-session"));
 }
 function clearSession() {
   memNick = "";
-  if (canLS) { try { localStorage.removeItem("ds_nick"); } catch(e) {} }
+  if (canLS) {
+    try { localStorage.removeItem("ds_nick"); } catch(e) {}
+    try { sessionStorage.removeItem("ds_nick"); } catch(e) {}
+  }
+  try { document.cookie = "ds_nick=;max-age=0;path=/;SameSite=None;Secure"; } catch(e) {}
   try { document.cookie = "ds_nick=;max-age=0;path=/"; } catch(e) {}
   window.dispatchEvent(new Event("ds-session"));
 }
